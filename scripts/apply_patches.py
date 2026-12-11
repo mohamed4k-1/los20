@@ -46,10 +46,57 @@ def patch_soong_memory(root: Path) -> None:
     replace_optional(soong_go, old_env, new_env, 'ninjaEnv.Set("GOGC"')
 
 
+def patch_license_debug(root: Path) -> None:
+    """Instrument build-license-metadata so any ckati error pinpoints the exact target/module."""
+    defs_mk = root / "build/make/core/definitions.mk"
+    old_def = (
+        "define build-license-metadata\n"
+        "$(strip \\\n"
+        "  $(strip $(eval _dir := $(call license-metadata-dir))) \\\n"
+        "  $(foreach t,$(sort $(ALL_0P_TARGETS)), \\\n"
+        "    $(eval ALL_TARGETS.$(t).META_LIC := 0p) \\\n"
+        "  ) \\\n"
+        "  $(foreach t,$(sort $(ALL_NON_MODULES)), \\\n"
+        "    $(eval ALL_TARGETS.$(t).META_LIC := $(call append-path,$(_dir),$(patsubst $(OUT_DIR)%,out%,$(t).meta_lic))) \\\n"
+        "  ) \\\n"
+        "  $(foreach t,$(sort $(ALL_NON_MODULES)),$(eval $(call non-module-license-metadata-rule,$(t)))) \\\n"
+        "  $(foreach m,$(sort $(ALL_MODULES)),$(eval $(call license-metadata-rule,$(m)))) \\\n"
+        "  $(eval $(call report-missing-licenses-rule)) \\\n"
+        "  $(eval $(call report-all-notice-library-names-rule)) \\\n"
+        "  $(eval $(call build-all-license-metadata-rule)))\n"
+        "endef"
+    )
+    new_def = (
+        "define build-license-metadata\n"
+        "$(strip \\\n"
+        "  $(info [lic-dbg] counts 0p=$(words $(ALL_0P_TARGETS)) nonmod=$(words $(ALL_NON_MODULES)) mods=$(words $(ALL_MODULES))) \\\n"
+        "  $(strip $(eval _dir := $(call license-metadata-dir))) \\\n"
+        "  $(foreach t,$(sort $(ALL_0P_TARGETS)), \\\n"
+        "    $(info [lic-dbg] s1:$(t))$(eval ALL_TARGETS.$(t).META_LIC := 0p) \\\n"
+        "  ) \\\n"
+        "  $(info [lic-dbg] s1-done) \\\n"
+        "  $(foreach t,$(sort $(ALL_NON_MODULES)), \\\n"
+        "    $(info [lic-dbg] s2:$(t))$(eval ALL_TARGETS.$(t).META_LIC := $(call append-path,$(_dir),$(patsubst $(OUT_DIR)%,out%,$(t).meta_lic))) \\\n"
+        "  ) \\\n"
+        "  $(info [lic-dbg] s2-done) \\\n"
+        "  $(foreach t,$(sort $(ALL_NON_MODULES)),$(info [lic-dbg] s3:$(t))$(eval $(call non-module-license-metadata-rule,$(t)))) \\\n"
+        "  $(info [lic-dbg] s3-done) \\\n"
+        "  $(foreach m,$(sort $(ALL_MODULES)),$(info [lic-dbg] s4:$(m))$(eval $(call license-metadata-rule,$(m)))) \\\n"
+        "  $(info [lic-dbg] s4-done) \\\n"
+        "  $(info [lic-dbg] s5:report-missing)$(eval $(call report-missing-licenses-rule)) \\\n"
+        "  $(info [lic-dbg] s5:report-all)$(eval $(call report-all-notice-library-names-rule)) \\\n"
+        "  $(info [lic-dbg] s5:build-all)$(eval $(call build-all-license-metadata-rule)) \\\n"
+        "  $(info [lic-dbg] s5-done))\n"
+        "endef"
+    )
+    replace_optional(defs_mk, old_def, new_def, "[lic-dbg]")
+
+
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     patch_soong_debug_info(root)
     patch_soong_memory(root)
+    patch_license_debug(root)
     return 0
 
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Filter repetitive Ninja and compiler warning spam from stdout while preserving errors and progress."""
 
+from collections import deque
 import os
 import re
 import sys
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[mK]")
+LIC_ITEM_RE = re.compile(r"^\[lic-dbg\] s[1-4]:")
 NINJA_RE = re.compile(r"^\s*\[\s*(\d+)%\s+(\d+)/(\d+)\]\s*(.*)$")
 ERROR_RE = re.compile(
     r"(^FAILED:|fatal error:|:\s*error:|error:\s|ninja: build stopped|"
@@ -51,9 +53,21 @@ def filter_stream(in_stream, out_stream, step: int = 250) -> None:
     in_warning = False
     passthrough = False
     error_context = 0
+    lic_ring: deque[str] = deque(maxlen=15)
+
+    def flush_lic_ring() -> None:
+        if lic_ring:
+            out_stream.write("--- Last [lic-dbg] items before event ---\n")
+            for item in lic_ring:
+                out_stream.write(item)
+            lic_ring.clear()
 
     for raw_line in in_stream:
         clean = ANSI_RE.sub("", raw_line)
+
+        if LIC_ITEM_RE.match(clean):
+            lic_ring.append(raw_line)
+            continue
 
         if passthrough:
             out_stream.write(raw_line)
@@ -61,6 +75,7 @@ def filter_stream(in_stream, out_stream, step: int = 250) -> None:
             continue
 
         if not WARNING_RE.search(clean) and ERROR_RE.search(clean):
+            flush_lic_ring()
             in_warning = False
             error_context = 60
             if clean.startswith("FAILED:") or "ninja: build stopped" in clean or ("soong" in clean and "failed" in clean):
