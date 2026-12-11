@@ -29,8 +29,10 @@ PY
 chmod +x .repo/repo/repo
 rm -rf prebuilts/*/darwin-x86 prebuilts/clang/host/darwin-x86
 rm -rf hardware/qcom-caf/msm8953 hardware/qcom-caf/msm8996/display \
-       hardware/qcom-caf/sdm660 hardware/qcom-caf/sdm845 \
-       hardware/qcom-caf/sm8150 hardware/qcom-caf/sm8250 hardware/qcom-caf/sm8350
+       hardware/qcom-caf/msm8998 hardware/qcom-caf/sdm660 \
+       hardware/qcom-caf/sdm845 hardware/qcom-caf/sm8150 \
+       hardware/qcom-caf/sm8250 hardware/qcom-caf/sm8350 \
+       hardware/qcom-caf/sm8450 hardware/qcom-caf/sm8550
 df -h .
 
 export BUILD_USERNAME="${BUILD_USERNAME:-mohamed4k-1}"
@@ -54,7 +56,15 @@ if [[ "$WITH_DEXPREOPT_FLAG" == "false" ]]; then
     export WITH_DEXPREOPT=false
 fi
 
-JOBS="$(nproc --all)"
+# Leave 1 vCPU headroom on 4-vCPU runners so Runner.Worker and kswapd stay responsive; cap Java heap for A13 Soong/R8.
+NPROC="$(nproc --all)"
+if (( NPROC > 2 )); then
+    JOBS="$((NPROC - 1))"
+else
+    JOBS="${NPROC}"
+fi
+export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx4g}"
+echo "==> Building with -j${JOBS} (nproc=${NPROC}), _JAVA_OPTIONS=${_JAVA_OPTIONS}"
 free -h || true
 
 set +u

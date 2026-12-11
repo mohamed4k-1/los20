@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Filter repetitive Ninja and compiler warning spam from stdout while preserving errors and progress."""
 
+import os
 import re
 import sys
 
@@ -11,6 +12,37 @@ ERROR_RE = re.compile(
     r"soong .*failed|^\*\*\*\s|Killed|Out of memory|No space left on device|Traceback )"
 )
 WARNING_RE = re.compile(r":\s*warning:")
+
+
+def resource_snapshot() -> str:
+    """Return compact Mem/Swap/Disk summary from /proc/meminfo and statvfs."""
+    mem_total = mem_avail = swap_total = swap_free = 0
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for line in f:
+                k, _, rest = line.partition(":")
+                val = int(rest.strip().split()[0])
+                if k == "MemTotal":
+                    mem_total = val
+                elif k == "MemAvailable":
+                    mem_avail = val
+                elif k == "SwapTotal":
+                    swap_total = val
+                elif k == "SwapFree":
+                    swap_free = val
+        st = os.statvfs(".")
+        disk_avail_gb = (st.f_bavail * st.f_frsize) / (1024 ** 3)
+        mem_used_gb = (mem_total - mem_avail) / (1024 ** 2)
+        mem_tot_gb = mem_total / (1024 ** 2)
+        swap_used_gb = (swap_total - swap_free) / (1024 ** 2)
+        swap_tot_gb = swap_total / (1024 ** 2)
+        return (
+            f"[res] Mem {mem_used_gb:.1f}/{mem_tot_gb:.1f}GiB | "
+            f"Swap {swap_used_gb:.1f}/{swap_tot_gb:.1f}GiB | "
+            f"DiskAvail {disk_avail_gb:.1f}GiB\n"
+        )
+    except OSError:
+        return ""
 
 
 def filter_stream(in_stream, out_stream, step: int = 250) -> None:
@@ -46,6 +78,10 @@ def filter_stream(in_stream, out_stream, step: int = 250) -> None:
             if error_context > 0 or pct != last_pct or cur == 1 or cur == total or cur % step == 0:
                 last_pct = pct
                 out_stream.write(raw_line)
+                if cur % 1000 == 0 or cur == total:
+                    snap = resource_snapshot()
+                    if snap:
+                        out_stream.write(snap)
                 out_stream.flush()
                 if error_context > 0:
                     error_context -= 1

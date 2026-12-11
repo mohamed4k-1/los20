@@ -104,13 +104,14 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /home/runner/los20
           df -h
 
-      - name: Configure 5G swapfile to prevent Soong/LLD OOM
+      - name: Configure 10G swapfile to prevent Soong/LLD OOM
         run: |
-          sudo fallocate -l 5G /swapfile
+          sudo fallocate -l 10G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon /swapfile
           sudo sysctl -w vm.swappiness=20 || true
+          sudo sysctl -w vm.oom_kill_allocating_task=1 || true
           free -h
           df -h /
 
