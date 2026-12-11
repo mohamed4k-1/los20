@@ -64,9 +64,10 @@ else
     JOBS="${NPROC}"
 fi
 export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx3g}"
-export GOGC="${GOGC:-35}"
+export GOGC="${GOGC:-25}"
+export GOMEMLIMIT="${GOMEMLIMIT:-12GiB}"
 export GOMAXPROCS="${GOMAXPROCS:-2}"
-echo "==> Building with -j${JOBS} (nproc=${NPROC}), _JAVA_OPTIONS=${_JAVA_OPTIONS}, GOGC=${GOGC}, GOMAXPROCS=${GOMAXPROCS}"
+echo "==> Building with -j${JOBS} (nproc=${NPROC}), _JAVA_OPTIONS=${_JAVA_OPTIONS}, GOGC=${GOGC}, GOMEMLIMIT=${GOMEMLIMIT}, GOMAXPROCS=${GOMAXPROCS}"
 free -h || true
 
 set +u

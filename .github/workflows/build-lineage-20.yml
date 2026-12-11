@@ -104,14 +104,20 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /home/runner/los20
           df -h
 
-      - name: Configure 8G swapfile to prevent Soong/LLD OOM
+      - name: Configure zram and 20G swapfile to prevent Soong/LLD OOM
         run: |
-          sudo fallocate -l 8G /swapfile
+          if sudo modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
+            echo 4G | sudo tee /sys/block/zram0/disksize >/dev/null
+            sudo mkswap /dev/zram0 >/dev/null
+            sudo swapon -p 100 /dev/zram0
+          fi
+          sudo fallocate -l 20G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
-          sudo swapon /swapfile
-          sudo sysctl -w vm.swappiness=20 || true
+          sudo swapon -p 10 /swapfile
+          sudo sysctl -w vm.swappiness=60 vm.page-cluster=0 || true
           free -h
+          swapon --show
           df -h /
 
       - name: Install Android 13 build dependencies
