@@ -33,9 +33,22 @@ def patch_soong_debug_info(root: Path) -> None:
     replace_optional(art_bp, old_art, new_art, '"-gline-tables-only"')
 
 
+def patch_soong_memory(root: Path) -> None:
+    """Bound Go heap growth and worker threads in soong_build for 16 GiB CI runners."""
+    soong_go = root / "build/soong/ui/build/soong.go"
+    old_env = '\t\tninjaEnv.Set("TOP", os.Getenv("TOP"))'
+    new_env = (
+        '\t\tninjaEnv.Set("TOP", os.Getenv("TOP"))\n'
+        '\t\tninjaEnv.Set("GOGC", "35")\n'
+        '\t\tninjaEnv.Set("GOMAXPROCS", "2")'
+    )
+    replace_optional(soong_go, old_env, new_env, 'ninjaEnv.Set("GOGC"')
+
+
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     patch_soong_debug_info(root)
+    patch_soong_memory(root)
     return 0
 
 

@@ -50,12 +50,14 @@
            revision="refs/heads/mithorium/LA.UM.9.6.4.r2-04300-89xx.QSSI13r2.0"
            clone-depth="1" />
 
-  <!-- Skip heavy unused emulator/qemu and macOS host prebuilts -->
+  <!-- Skip heavy unused emulator/qemu and macOS/x86 host prebuilts -->
   <remove-project name="device/generic/mini-emulator-arm64" />
   <remove-project name="device/generic/mini-emulator-armv7-a-neon" />
   <remove-project name="device/generic/mini-emulator-x86" />
   <remove-project name="device/generic/mini-emulator-x86_64" />
   <remove-project name="device/generic/qemu" />
+  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" />
+  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" />
   <remove-project name="platform/prebuilts/android-emulator" />
   <remove-project name="platform/prebuilts/qemu-kernel" />
   <remove-project name="platform/prebuilts/bazel/darwin-x86_64" />

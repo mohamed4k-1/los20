@@ -63,8 +63,10 @@ if (( NPROC > 2 )); then
 else
     JOBS="${NPROC}"
 fi
-export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx4g}"
-echo "==> Building with -j${JOBS} (nproc=${NPROC}), _JAVA_OPTIONS=${_JAVA_OPTIONS}"
+export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx3g}"
+export GOGC="${GOGC:-35}"
+export GOMAXPROCS="${GOMAXPROCS:-2}"
+echo "==> Building with -j${JOBS} (nproc=${NPROC}), _JAVA_OPTIONS=${_JAVA_OPTIONS}, GOGC=${GOGC}, GOMAXPROCS=${GOMAXPROCS}"
 free -h || true
 
 set +u
@@ -72,7 +74,23 @@ source build/envsetup.sh
 lunch "lineage_${DEVICE_CODENAME}-${BUILD_TYPE}"
 
 run_mka() {
-    mka -j"${JOBS}" "$@" 2>&1 | python3 -u "${SCRIPT_DIR}/filter_mka_log.py"
+    (
+        while true; do
+            sleep 45
+            echo "[heartbeat $(date -u +%H:%M:%SZ)] $(free -h | awk '/Mem:|Swap:/{printf "%s %s/%s ", $1,$3,$2}')| DiskAvail $(df -BG --output=avail . | tail -1 | tr -d ' ')"
+        done
+    ) &
+    local hb_pid=$!
+    trap "kill ${hb_pid} 2>/dev/null || true" RETURN
+    local rc=0
+    if mka -j"${JOBS}" "$@" 2>&1 | python3 -u "${SCRIPT_DIR}/filter_mka_log.py"; then
+        rc=0
+    else
+        rc=$?
+    fi
+    kill "${hb_pid}" 2>/dev/null || true
+    wait "${hb_pid}" 2>/dev/null || true
+    return "${rc}"
 }
 
 if [[ -n "$PRECHECK_TARGETS" ]]; then
