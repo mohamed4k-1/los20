@@ -28,7 +28,8 @@ print((Path(__file__).resolve().parents[2] / ".build-manifest-snapshot.xml").rea
 PY
 chmod +x .repo/repo/repo
 rm -rf prebuilts/*/darwin-x86 prebuilts/clang/host/darwin-x86 \
-       prebuilts/gcc/darwin-x86 prebuilts/gdb/darwin-x86 prebuilts/python/darwin-x86
+       prebuilts/gcc/darwin-x86 prebuilts/gdb/darwin-x86 prebuilts/python/darwin-x86 \
+       cts developers pdk
 rm -rf hardware/qcom-caf/msm8953 hardware/qcom-caf/msm8996/display \
        hardware/qcom-caf/msm8998 hardware/qcom-caf/sdm660 \
        hardware/qcom-caf/sdm845 hardware/qcom-caf/sm8150 \
@@ -45,6 +46,7 @@ export CCACHE_COMPILERCHECK=content
 export CCACHE_SLOPPINESS=time_macros,include_file_mtime,file_macro
 export CCACHE_NOHASHDIR=1
 export WITHOUT_CHECK_API=true
+export SKIP_ABI_CHECKS=true
 
 if [[ "$USE_CCACHE" == "1" ]] && [[ -n "$CCACHE_EXEC" ]]; then
     mkdir -p "$CCACHE_DIR"

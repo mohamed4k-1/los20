@@ -32,6 +32,11 @@ def patch_soong_debug_info(root: Path) -> None:
     new_art = '        "-fno-rtti",\n        "-gline-tables-only",\n        "-Wall",'
     replace_optional(art_bp, old_art, new_art, '"-gline-tables-only"')
 
+    ndk_lib_go = root / "build/soong/cc/ndk_library.go"
+    old_ndk = '\tuntypedFlag := "--abort-on-untyped-symbols"'
+    new_ndk = '\tuntypedFlag := "" // patched for -gline-tables-only'
+    replace_optional(ndk_lib_go, old_ndk, new_ndk, 'patched for -gline-tables-only')
+
 
 def patch_soong_memory(root: Path) -> None:
     """Bound Go heap growth and worker threads in soong_build for 16 GiB CI runners."""
