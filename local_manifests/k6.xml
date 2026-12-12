@@ -74,6 +74,7 @@
   <remove-project name="LineageOS/lineage_wiki" />
   <remove-project name="LineageOS/contributors-cloud-generator" />
   <remove-project name="LineageOS/scripts" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/msm8996/display" />
 
   <!-- Extra LineageOS dependency required by karate-common -->
   <project path="hardware/sony/timekeep"
