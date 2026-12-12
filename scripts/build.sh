@@ -50,7 +50,7 @@ export SKIP_ABI_CHECKS=true
 
 if [[ "$USE_CCACHE" == "1" ]] && [[ -n "$CCACHE_EXEC" ]]; then
     mkdir -p "$CCACHE_DIR"
-    "$CCACHE_EXEC" -M 4.5G >/dev/null
+    "$CCACHE_EXEC" -M 3.0G >/dev/null
     "$CCACHE_EXEC" -o compression=true -o compression_level=6 >/dev/null
     "$CCACHE_EXEC" -s || true
 fi

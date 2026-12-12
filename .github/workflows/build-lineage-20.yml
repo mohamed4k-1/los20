@@ -96,6 +96,28 @@ jobs:
             /usr/share/info/* \
             /var/lib/snapd \
             /snap \
+            /opt/google/chrome \
+            /usr/lib/firefox \
+            /usr/share/sbt \
+            /usr/share/kotlinc \
+            /usr/share/php* \
+            /usr/local/lib/R \
+            /usr/lib/R \
+            /usr/share/R \
+            /home/runner/.rustup \
+            /home/runner/.cargo \
+            /root/.rustup \
+            /root/.cargo \
+            /opt/pipx \
+            /usr/local/bin/pulumi* \
+            /usr/local/bin/minikube \
+            /usr/local/bin/kubectl \
+            /usr/local/bin/helm \
+            /usr/local/bin/terraform \
+            /usr/local/bin/kind \
+            /usr/local/bin/kustomize \
+            /usr/local/bin/packer \
+            /usr/local/bin/bicep \
             /usr/local/julia* || true
           sudo docker system prune -af || true
           sudo apt-get clean
@@ -104,14 +126,14 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /home/runner/los20
           df -h
 
-      - name: Configure zram and 12G swapfile to prevent Soong/LLD OOM
+      - name: Configure zram and 10G swapfile to prevent Soong/LLD OOM
         run: |
           if sudo modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
             echo 4G | sudo tee /sys/block/zram0/disksize >/dev/null
             sudo mkswap /dev/zram0 >/dev/null
             sudo swapon -p 100 /dev/zram0
           fi
-          sudo fallocate -l 12G /swapfile
+          sudo fallocate -l 10G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon -p 10 /swapfile
