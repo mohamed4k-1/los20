@@ -33,9 +33,15 @@ def patch_soong_debug_info(root: Path) -> None:
     replace_optional(art_bp, old_art, new_art, '"-gline-tables-only"')
 
     ndk_lib_go = root / "build/soong/cc/ndk_library.go"
-    old_ndk = '\tuntypedFlag := "--abort-on-untyped-symbols"'
-    new_ndk = '\tuntypedFlag := "" // patched for -gline-tables-only'
-    replace_optional(ndk_lib_go, old_ndk, new_ndk, 'patched for -gline-tables-only')
+    old_ndk = "func canDumpAbi(config android.Config) bool {\n\tif runtime.GOOS == \"darwin\" {"
+    new_ndk = (
+        "func canDumpAbi(config android.Config) bool {\n"
+        '\tif config.IsEnvTrue("SKIP_ABI_CHECKS") {\n'
+        "\t\treturn false\n"
+        "\t}\n"
+        '\tif runtime.GOOS == "darwin" {'
+    )
+    replace_optional(ndk_lib_go, old_ndk, new_ndk, 'IsEnvTrue("SKIP_ABI_CHECKS")')
 
 
 def patch_soong_memory(root: Path) -> None:
