@@ -104,14 +104,14 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /home/runner/los20
           df -h
 
-      - name: Configure zram and 20G swapfile to prevent Soong/LLD OOM
+      - name: Configure zram and 14G swapfile to prevent Soong/LLD OOM
         run: |
           if sudo modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
             echo 4G | sudo tee /sys/block/zram0/disksize >/dev/null
             sudo mkswap /dev/zram0 >/dev/null
             sudo swapon -p 100 /dev/zram0
           fi
-          sudo fallocate -l 20G /swapfile
+          sudo fallocate -l 14G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon -p 10 /swapfile
@@ -185,7 +185,7 @@ jobs:
           fi
 
       - name: Build LineageOS 20.0 (${{ github.event.inputs.build_target }})
-        timeout-minutes: 330
+        timeout-minutes: 285
         env:
           DEVICE_CODENAME: ${{ github.event.inputs.device || 'karatep' }}
           PRECHECK_TARGETS: ${{ github.event.inputs.precheck_targets }}

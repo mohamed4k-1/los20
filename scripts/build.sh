@@ -27,7 +27,8 @@ from pathlib import Path
 print((Path(__file__).resolve().parents[2] / ".build-manifest-snapshot.xml").read_text(), end="")
 PY
 chmod +x .repo/repo/repo
-rm -rf prebuilts/*/darwin-x86 prebuilts/clang/host/darwin-x86
+rm -rf prebuilts/*/darwin-x86 prebuilts/clang/host/darwin-x86 \
+       prebuilts/gcc/darwin-x86 prebuilts/gdb/darwin-x86 prebuilts/python/darwin-x86
 rm -rf hardware/qcom-caf/msm8953 hardware/qcom-caf/msm8996/display \
        hardware/qcom-caf/msm8998 hardware/qcom-caf/sdm660 \
        hardware/qcom-caf/sdm845 hardware/qcom-caf/sm8150 \
@@ -56,13 +57,9 @@ if [[ "$WITH_DEXPREOPT_FLAG" == "false" ]]; then
     export WITH_DEXPREOPT=false
 fi
 
-# Leave 1 vCPU headroom on 4-vCPU runners so Runner.Worker and kswapd stay responsive; cap Java heap for A13 Soong/R8.
+# Use all runner cores (-j4 on 4-vCPU runners, matching los19) while GOMEMLIMIT/GOGC/zram/14G swap bound Soong/LLD RAM.
 NPROC="$(nproc --all)"
-if (( NPROC > 2 )); then
-    JOBS="$((NPROC - 1))"
-else
-    JOBS="${NPROC}"
-fi
+JOBS="${NPROC}"
 export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx3g}"
 export GOGC="${GOGC:-25}"
 export GOMEMLIMIT="${GOMEMLIMIT:-12GiB}"
