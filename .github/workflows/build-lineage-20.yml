@@ -126,17 +126,21 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /home/runner/los20
           df -h
 
-      - name: Configure zram and 14G swapfile to prevent Soong/LLD OOM
+      - name: Configure zram and split swapfiles (9G base + 6G temporary for Soong)
         run: |
           if sudo modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
             echo 4G | sudo tee /sys/block/zram0/disksize >/dev/null
             sudo mkswap /dev/zram0 >/dev/null
             sudo swapon -p 100 /dev/zram0
           fi
-          sudo fallocate -l 14G /swapfile
+          sudo fallocate -l 9G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon -p 10 /swapfile
+          sudo fallocate -l 6G /swapfile_soong
+          sudo chmod 600 /swapfile_soong
+          sudo mkswap /swapfile_soong
+          sudo swapon -p 5 /swapfile_soong
           sudo sysctl -w vm.swappiness=60 vm.page-cluster=0 || true
           free -h
           swapon --show

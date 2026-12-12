@@ -94,6 +94,16 @@ run_mka() {
     return "${rc}"
 }
 
+if [[ -f /swapfile_soong ]]; then
+    echo "==> Generating Soong/Kati Ninja files before reclaiming 6G /swapfile_soong..."
+    run_mka --skip-ninja
+    sudo swapoff /swapfile_soong
+    sudo rm -f /swapfile_soong
+    echo "==> Reclaimed /swapfile_soong (+6G disk headroom for Ninja/packaging):"
+    free -h || true
+    df -h .
+fi
+
 if [[ -n "$PRECHECK_TARGETS" ]]; then
     echo "==> Building precheck targets first: ${PRECHECK_TARGETS} with -j${JOBS}"
     run_mka ${PRECHECK_TARGETS}
