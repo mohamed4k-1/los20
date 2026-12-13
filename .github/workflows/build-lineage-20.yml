@@ -251,6 +251,25 @@ jobs:
               mv -v "$f" /home/runner/los20/release_out/
             fi
           done
+          if [ ! -f /home/runner/los20/release_out/system.img ]; then
+            sys_files=()
+            for rel in \
+              system/bin/init \
+              system/framework/framework-res.apk \
+              system/build.prop \
+              system/product/etc/build.prop \
+              system/system_ext/etc/build.prop \
+              product/etc/build.prop \
+              system_ext/etc/build.prop; do
+              [ -f "$OUT_DIR/$rel" ] && sys_files+=("$rel")
+            done
+            while IFS= read -r -d '' ovl; do
+              sys_files+=("${ovl#"$OUT_DIR"/}")
+            done < <(find "$OUT_DIR" \( -path "$OUT_DIR/system/product/overlay/WifiOverlay*/*.apk" -o -path "$OUT_DIR/product/overlay/WifiOverlay*/*.apk" \) -type f -print0 2>/dev/null || true)
+            if [ "${#sys_files[@]}" -gt 0 ]; then
+              tar -C "$OUT_DIR" -czvf /home/runner/los20/release_out/device-system-overrides.tar.gz "${sys_files[@]}"
+            fi
+          fi
           for f in /home/runner/los20/release_out/*.img; do
             if [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt 2000000000 ]; then
               echo "Compressing $(basename "$f") (>2GB) for GitHub Release asset limit..."
