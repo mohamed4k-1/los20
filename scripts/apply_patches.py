@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply LineageOS 20.0 Soong/ART debug-info size reduction patches for CI runners."""
+"""Apply LineageOS 20.0 Soong/ART/Rust debug-info (-g0) and CI memory limit patches."""
 
 from pathlib import Path
 import sys
@@ -21,16 +21,53 @@ def replace_optional(path: Path, old: str, new: str, marker: str) -> None:
 
 
 def patch_soong_debug_info(root: Path) -> None:
-    """Use -gline-tables-only globally and in ART (keeps ARM CFI directives while saving disk)."""
+    """Strip DWARF debug info (-g0 / debuginfo=0) across C/C++, ART, and Rust to save CI disk."""
     global_go = root / "build/soong/cc/config/global.go"
     old_go = '\t\t"-O2",\n\t\t"-g",\n\t\t"-fdebug-default-version=5",'
-    new_go = '\t\t"-O2",\n\t\t"-gline-tables-only",'
-    replace_optional(global_go, old_go, new_go, '"-gline-tables-only"')
+    new_go = '\t\t"-O2",\n\t\t"-g0",'
+    replace_optional(global_go, old_go, new_go, new_go)
+
+    old_cc_prof = (
+        '\t\t"-nostdlibinc",\n\n'
+        "\t\t// Emit additional debug info for AutoFDO\n"
+        '\t\t"-fdebug-info-for-profiling",'
+    )
+    new_cc_prof = (
+        '\t\t"-nostdlibinc",\n\n'
+        "\t\t// Profiling debug info disabled for CI disk space"
+    )
+    replace_optional(
+        global_go,
+        old_cc_prof,
+        new_cc_prof,
+        "// Profiling debug info disabled for CI disk space",
+    )
 
     art_bp = root / "art/build/Android.bp"
     old_art = '        "-fno-rtti",\n        "-ggdb3",\n        "-Wall",'
-    new_art = '        "-fno-rtti",\n        "-gline-tables-only",\n        "-Wall",'
-    replace_optional(art_bp, old_art, new_art, '"-gline-tables-only"')
+    new_art = '        "-fno-rtti",\n        "-g0",\n        "-Wall",'
+    replace_optional(art_bp, old_art, new_art, '        "-fno-rtti",\n        "-g0",')
+
+    rust_go = root / "build/soong/rust/config/global.go"
+    old_rust_dbg = '\t\t"-C debuginfo=2",'
+    new_rust_dbg = '\t\t"-C debuginfo=0",'
+    replace_optional(rust_go, old_rust_dbg, new_rust_dbg, new_rust_dbg)
+
+    old_rust_prof = (
+        '\t\t"-Z link-native-libraries=no",\n'
+        "\t\t// Generate additional debug info for AutoFDO\n"
+        '\t\t"-Z debug-info-for-profiling",'
+    )
+    new_rust_prof = (
+        '\t\t"-Z link-native-libraries=no",\n'
+        "\t\t// Profiling debug info disabled for CI disk space"
+    )
+    replace_optional(
+        rust_go,
+        old_rust_prof,
+        new_rust_prof,
+        "// Profiling debug info disabled for CI disk space",
+    )
 
     ndk_lib_go = root / "build/soong/cc/ndk_library.go"
     old_ndk = "func canDumpAbi(config android.Config) bool {\n\tif runtime.GOOS == \"darwin\" {"

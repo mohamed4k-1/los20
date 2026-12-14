@@ -42,6 +42,15 @@ on:
         options:
           - "false"
           - "true"
+      use_ccache:
+        description: "ccache mode (auto disables ccache for systemimage/bacon to save 3-4G disk)"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - "auto"
+          - "false"
+          - "true"
 
 jobs:
   build:
@@ -122,26 +131,34 @@ jobs:
           sudo docker system prune -af || true
           sudo apt-get clean
           sudo rm -rf /var/cache/apt/archives/* || true
+          sudo journalctl --vacuum-size=10M || true
           sudo mkdir -p /home/runner/los20
           sudo chown -R "$(id -u):$(id -g)" /home/runner/los20
           df -h
 
-      - name: Configure zram and split swapfiles (9G base + 6G temporary for Soong)
+      - name: Configure zram and split swapfiles (8G zstd zram + 2G base + 10G temporary for Soong)
         run: |
           if sudo modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
-            echo 4G | sudo tee /sys/block/zram0/disksize >/dev/null
+            if [ -w /sys/block/zram0/comp_algorithm ] && grep -qw zstd /sys/block/zram0/comp_algorithm 2>/dev/null; then
+              echo zstd | sudo tee /sys/block/zram0/comp_algorithm >/dev/null || true
+            fi
+            echo 8G | sudo tee /sys/block/zram0/disksize >/dev/null
             sudo mkswap /dev/zram0 >/dev/null
             sudo swapon -p 100 /dev/zram0
+            BASE_SWAP_GB=2
+          else
+            echo "zram unavailable; falling back to 6G persistent swapfile"
+            BASE_SWAP_GB=6
           fi
-          sudo fallocate -l 9G /swapfile
+          sudo fallocate -l "${BASE_SWAP_GB}G" /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon -p 10 /swapfile
-          sudo fallocate -l 6G /swapfile_soong
+          sudo fallocate -l 10G /swapfile_soong
           sudo chmod 600 /swapfile_soong
           sudo mkswap /swapfile_soong
           sudo swapon -p 5 /swapfile_soong
-          sudo sysctl -w vm.swappiness=60 vm.page-cluster=0 || true
+          sudo sysctl -w vm.swappiness=80 vm.page-cluster=0 || true
           free -h
           swapon --show
           df -h /
@@ -169,6 +186,7 @@ jobs:
           git config --global color.ui false
 
       - name: Restore ccache
+        if: ${{ github.event.inputs.use_ccache == 'true' || ((github.event.inputs.use_ccache || 'auto') == 'auto' && !contains(github.event.inputs.build_target, 'systemimage') && !contains(github.event.inputs.build_target, 'bacon')) }}
         uses: actions/cache/restore@v4
         with:
           path: /home/runner/.ccache
@@ -218,12 +236,13 @@ jobs:
           BUILD_TARGET: ${{ github.event.inputs.build_target }}
           BUILD_TYPE: ${{ github.event.inputs.build_type }}
           WITH_DEXPREOPT_FLAG: ${{ github.event.inputs.with_dexpreopt }}
+          USE_CCACHE: ${{ github.event.inputs.use_ccache || 'auto' }}
           BUILD_USERNAME: ${{ github.actor }}
         run: |
           bash "${{ github.workspace }}/scripts/build.sh" /home/runner/los20
 
       - name: Save ccache
-        if: always()
+        if: ${{ always() && (github.event.inputs.use_ccache == 'true' || ((github.event.inputs.use_ccache || 'auto') == 'auto' && !contains(github.event.inputs.build_target, 'systemimage') && !contains(github.event.inputs.build_target, 'bacon'))) }}
         uses: actions/cache/save@v4
         with:
           path: /home/runner/.ccache

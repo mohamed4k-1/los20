@@ -76,6 +76,55 @@
   <remove-project name="LineageOS/scripts" />
   <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/msm8996/display" />
 
+  <!-- Additional safe disk-space removals (keep msm8996/audio, msm8996/media, and GKI 5.4/5.10/5.15) -->
+  <remove-project name="kernel/prebuilts/4.19/arm64" />
+  <remove-project name="kernel/prebuilts/mainline/arm64" />
+  <remove-project name="kernel/prebuilts/mainline/x86-64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/4.19/arm64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/4.19/x86-64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/5.4/arm64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/5.4/x86-64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/5.10/arm64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/5.10/x86-64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/5.15/arm64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/5.15/x86-64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/mainline/arm64" />
+  <remove-project name="kernel/prebuilts/common-modules/virtual-device/mainline/x86-64" />
+  <remove-project name="LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b" />
+  <remove-project name="platform/prebuilts/devtools" />
+  <remove-project name="platform/pdk" />
+  <remove-project name="LineageOS/android_device_lineage_atv" />
+  <remove-project name="LineageOS/android_hardware_google_pixel" />
+  <remove-project name="LineageOS/android_hardware_google_pixel-sepolicy" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/msm8953/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/msm8953/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/msm8953/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/msm8998/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/msm8998/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/msm8998/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/sdm660/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sdm660/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sdm660/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/sdm845/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sdm845/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sdm845/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/sm8150/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8150/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sm8150/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/sm8250/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8250/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sm8250/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/sm8350/audio" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8350/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sm8350/media" />
+  <remove-project name="LineageOS/android_vendor_qcom_opensource_agm" />
+  <remove-project name="LineageOS/android_vendor_qcom_opensource_arpal-lx" />
+  <remove-project name="LineageOS/android_hardware_qcom_audio-ar" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8450/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sm8450/media" />
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8550/display" />
+  <remove-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/sm8550/media" />
+
   <!-- Extra LineageOS dependency required by karate-common -->
   <project path="hardware/sony/timekeep"
            name="android_hardware_sony_timekeep"

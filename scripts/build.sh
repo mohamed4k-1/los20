@@ -36,11 +36,49 @@ rm -rf hardware/qcom-caf/msm8953 hardware/qcom-caf/msm8996/display \
        hardware/qcom-caf/sdm845 hardware/qcom-caf/sm8150 \
        hardware/qcom-caf/sm8250 hardware/qcom-caf/sm8350 \
        hardware/qcom-caf/sm8450 hardware/qcom-caf/sm8550
+
+ACTIVE_CLANG="$(sed -nE 's/^[[:space:]]*ClangDefaultVersion[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' build/soong/cc/config/global.go 2>/dev/null | head -n1 || true)"
+if [[ -n "$ACTIVE_CLANG" ]] && [[ -d "prebuilts/clang/host/linux-x86/$ACTIVE_CLANG" ]]; then
+    echo "==> Pruning unused host Clang toolchains (keeping ${ACTIVE_CLANG} and clang-stable)..."
+    for d in prebuilts/clang/host/linux-x86/clang-*; do
+        [[ -d "$d" ]] || continue
+        base="$(basename "$d")"
+        case "$base" in
+            "$ACTIVE_CLANG"|clang-stable) ;;
+            *) rm -rf "$d" ;;
+        esac
+    done
+fi
+
+ACTIVE_RUST="$(sed -nE 's/^[[:space:]]*RustDefaultVersion[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' build/soong/rust/config/global.go 2>/dev/null | head -n1 || true)"
+if [[ -n "$ACTIVE_RUST" ]] && [[ -d "prebuilts/rust/linux-x86/$ACTIVE_RUST" ]]; then
+    echo "==> Pruning unused Rust toolchains (keeping ${ACTIVE_RUST})..."
+    for vd in prebuilts/rust/linux-x86/1.*; do
+        [[ -d "$vd" ]] || continue
+        if [[ "$(basename "$vd")" != "$ACTIVE_RUST" ]]; then
+            rm -rf "$vd"
+        fi
+    done
+fi
+
+echo "==> Top workspace directories after pruning:"
+du -h --max-depth=2 . 2>/dev/null | sort -hr | head -n 15 || true
 df -h .
 
 export BUILD_USERNAME="${BUILD_USERNAME:-mohamed4k-1}"
 export BUILD_HOSTNAME="github-actions"
-export USE_CCACHE="${USE_CCACHE:-1}"
+RAW_USE_CCACHE="${USE_CCACHE:-auto}"
+if [[ "$RAW_USE_CCACHE" == "auto" ]]; then
+    if [[ " ${BUILD_TARGET} ${PRECHECK_TARGETS} " == *" systemimage"* ]] || [[ " ${BUILD_TARGET} ${PRECHECK_TARGETS} " == *" bacon"* ]]; then
+        export USE_CCACHE=0
+    else
+        export USE_CCACHE=1
+    fi
+elif [[ "$RAW_USE_CCACHE" == "true" ]] || [[ "$RAW_USE_CCACHE" == "1" ]]; then
+    export USE_CCACHE=1
+else
+    export USE_CCACHE=0
+fi
 export CCACHE_EXEC="${CCACHE_EXEC:-$(command -v ccache || true)}"
 export CCACHE_DIR="${CCACHE_DIR:-/home/runner/.ccache}"
 export CCACHE_COMPILERCHECK=content
@@ -54,6 +92,8 @@ if [[ "$USE_CCACHE" == "1" ]] && [[ -n "$CCACHE_EXEC" ]]; then
     "$CCACHE_EXEC" -M 3.0G >/dev/null
     "$CCACHE_EXEC" -o compression=true -o compression_level=6 >/dev/null
     "$CCACHE_EXEC" -s || true
+else
+    echo "==> ccache disabled (USE_CCACHE=${USE_CCACHE}) to reserve /dev/root disk headroom."
 fi
 
 if [[ "$WITH_DEXPREOPT_FLAG" == "false" ]]; then
@@ -94,12 +134,23 @@ run_mka() {
     return "${rc}"
 }
 
+report_disk_summary() {
+    local rc=$?
+    echo "==> End-of-build disk summary (exit=${rc}):"
+    df -h . || true
+    if [[ -d out ]]; then
+        du -h --max-depth=2 out 2>/dev/null | sort -hr | head -n 15 || true
+    fi
+    return "${rc}"
+}
+trap report_disk_summary EXIT
+
 if [[ -f /swapfile_soong ]]; then
-    echo "==> Generating Soong/Kati Ninja files before reclaiming 6G /swapfile_soong..."
+    echo "==> Generating Soong/Kati Ninja files before reclaiming /swapfile_soong..."
     run_mka --skip-ninja
     sudo swapoff /swapfile_soong
     sudo rm -f /swapfile_soong
-    echo "==> Reclaimed /swapfile_soong (+6G disk headroom for Ninja/packaging):"
+    echo "==> Reclaimed /swapfile_soong (maximizing disk headroom for Ninja/packaging):"
     free -h || true
     df -h .
 fi
